@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GN.D</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22c%22%20cx%3D%22.35%22%20cy%3D%22.3%22%20r%3D%22.8%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22/%3E%3Cstop%20offset%3D%22.35%22%20stop-color%3D%22%23b9b9b9%22/%3E%3Cstop%20offset%3D%22.75%22%20stop-color%3D%22%232a2a2a%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23000%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2219%22%20r%3D%227%22%20fill%3D%22url%28%23c%29%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2215%22%20r%3D%228%22%20fill%3D%22url%28%23c%29%22/%3E%3Ccircle%20cx%3D%2242%22%20cy%3D%2219%22%20r%3D%227%22%20fill%3D%22url%28%23c%29%22/%3E%3Cellipse%20cx%3D%2232%22%20cy%3D%2238%22%20rx%3D%2219%22%20ry%3D%2220%22%20fill%3D%22url%28%23c%29%22/%3E%3Cellipse%20cx%3D%2225.5%22%20cy%3D%2236%22%20rx%3D%222.2%22%20ry%3D%223.4%22%20fill%3D%22%23000%22/%3E%3Cellipse%20cx%3D%2238.5%22%20cy%3D%2236%22%20rx%3D%222.2%22%20ry%3D%223.4%22%20fill%3D%22%23000%22/%3E%3Cellipse%20cx%3D%2232%22%20cy%3D%2244%22%20rx%3D%226%22%20ry%3D%223.5%22%20fill%3D%22%23fff%22%20opacity%3D%22.55%22/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#fff;color:#0a0a0a;font-family:Inter,system-ui,sans-serif}
+nav{position:fixed;top:12px;left:0;right:0;z-index:10;display:flex;justify-content:center;align-items:center;gap:6px;pointer-events:none}
+nav>*{pointer-events:auto}
+.logo{font-weight:600;font-size:18px;margin-right:12px;letter-spacing:-.02em}
+.pill{font:500 15px Inter,sans-serif;background:#f3f3f3;border:2px solid transparent;border-radius:8px;padding:6px 9px;cursor:pointer;color:#000}
+.pill.on{background:#fff;border-color:#000}
+.pill.about{font-family:Newsreader,Georgia,serif;font-size:21px;padding:6px 18px}
+.pill sup{font-size:12px;margin-left:3px}
+.dot{position:fixed;top:14px;right:12px;z-index:10;width:42px;height:34px;border:0;border-radius:6px;background:#f3f3f3;font-size:16px}
+.stage{position:fixed;inset:0;overflow:hidden;z-index:1}
+.track{position:absolute;left:0;right:0;top:0;will-change:transform}
+.sec{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:90px 6vw}
+h1{font:400 clamp(36px,8vw,104px)/1.03 Newsreader,Georgia,serif;letter-spacing:-.035em;max-width:1400px}
+h1 sup{font:500 .22em Inter,sans-serif;vertical-align:.9em;margin:0 .3em 0 .15em}
+.sub{margin-top:clamp(36px,8vh,72px);font-size:clamp(14px,1.5vw,19px);letter-spacing:-.02em}
+.grp{margin:9vh 0 5vh}
+.lab{font:600 clamp(13px,1.3vw,16px) Inter,sans-serif;margin-bottom:6vh}
+.ln{display:block;font:400 clamp(17px,2vw,24px)/1.4 Newsreader,Georgia,serif}
+.ch{display:flex;align-items:baseline;justify-content:center;gap:clamp(18px,6vw,90px);margin-bottom:12vh;font:500 clamp(13px,1.3vw,16px) Inter,sans-serif}
+.ch b{font:400 clamp(56px,9vw,120px)/1 Newsreader,Georgia,serif}
+.tx{font:400 clamp(17px,2.2vw,26px)/1.5 Newsreader,Georgia,serif;max-width:min(560px,86vw);margin:0 auto 5vh}
+.w{display:inline-block}
+.lens{position:fixed;inset:0;z-index:2;background:#fff;visibility:hidden;overflow:hidden;pointer-events:none;filter:url(#warp);color:#15154a;-webkit-text-stroke:.8px #2424ff}
+canvas{position:fixed;inset:0;z-index:3;width:100%;height:100%;display:block}
+.fade{opacity:0;transition:opacity 1s}
+body.ready .fade{opacity:1}
+.glow{position:fixed;inset:0;z-index:2;opacity:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(255,10,10,.6),transparent 55%)}
+.beam{position:fixed;z-index:4;height:70px;width:3200px;display:none;transform-origin:0 50%;pointer-events:none;filter:blur(3px);
+ background:linear-gradient(transparent 0,#c00 18%,#fff 30%,#c00 42%,transparent 50%,#c00 58%,#fff 70%,#c00 82%,transparent 100%)}
+#laser{z-index:4;pointer-events:none}
+.amb{position:fixed;inset:0;z-index:2;display:none;pointer-events:none;background:radial-gradient(circle at 50% 48%,rgba(255,255,255,.22),rgba(120,130,175,.08) 32%,transparent 58%)}
+body.nf .amb{display:block}
+.nfp{display:none}
+body.nf{background:#000;color:#fff}
+body.nf nav,body.nf .stage,body.nf .lens,body.nf .dot{display:none}
+body.nf .nfp{display:block}
+.n4{position:fixed;top:22px;left:0;right:0;text-align:center;z-index:6;font:500 17px Inter}
+.nft{position:fixed;top:68%;left:0;right:0;text-align:center;z-index:6;font:400 clamp(16px,2vw,22px) Newsreader,serif;color:#ddd;pointer-events:none}
+.back{position:fixed;bottom:4%;left:0;right:0;text-align:center;z-index:6;font:500 18px Inter;cursor:pointer}
+#err{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:20;font:14px Inter;color:#b00;display:none}
+</style>
+</head>
+<body>
+<nav class="fade"><span class="logo">GN.D</span><button class="pill on">&nbsp;<sup>1</sup></button><button class="pill">&nbsp;<sup>2</sup></button><button class="pill about">About<sup>3</sup></button></nav>
+<button class="dot fade" id="snd" title="Sound on/off (M)">●</button>
+<div class="stage fade"><div class="track" id="track"></div></div>
+<div class="lens" id="lens"></div>
+<div class="amb" id="amb"></div><div class="glow" id="glow"></div><canvas id="laser"></canvas><div class="beam" id="beam"></div>
+<div class="nfp"><div class="n4">404</div><p class="nft">You’re not supposed to be here…</p><a class="back" id="back">Go Back</a></div>
+<div id="err">Couldn’t load model.glb — serve this folder with a local server.</div>
+<svg width="0" height="0" style="position:absolute"><filter id="warp" x="0" y="0" width="100%" height="100%">
+<feTurbulence id="turb" type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="2" seed="4" result="n"/>
+<feDisplacementMap id="disp" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+
+<script>
+addEventListener('error',function(e){var t=e.target;var m=e.message||('Failed to load '+((t&&(t.src||t.href))||'a file'));var d=document.getElementById('err');d.style.display='block';d.textContent='Error: '+m;document.body.classList.add('ready')},true);
+addEventListener('unhandledrejection',function(e){var d=document.getElementById('err');d.style.display='block';d.textContent='Error: '+(e.reason&&e.reason.message||e.reason)});
+setTimeout(function(){document.body.classList.add('ready')},3000);
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const $=id=>document.getElementById(id);
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+// ---------- content ----------
+const W=s=>s.split(' ').map(w=>`<span class="w">${w}</span>`).join(' ');
+const SV=[['Digital Design',['UX/UI Design','Motion Design','3D Design','Social Media']],
+['Branding',['Tone of Voice','Identity Design','Art Direction','Brand Guidelines','Storytelling']],
+['Print Design',['Packaging','Editorial','Wayfinding','Signage']],
+['Awards',['Awwwards x4','DDA x2','CSSDA x2','The FWA x2']]];
+const CH=[['One','I','Quality','I don’t believe in producing work just to fill space or meet a deadline for its own sake. Every project deserves time, care, and intention, because that’s where something meaningful takes shape.','That’s why I allow the work the time it needs to come together properly. Good design happens when everything aligns — form, function, and context.'],
+['Two','II','Feel','Design isn’t only about how something looks on the surface. It’s about the experience it creates — how it sits in someone’s hands, how it leads the eye, how naturally it responds to interaction.','Aesthetics and functionality aren’t opposing forces; they’re part of the same conversation.'],
+['Three','III','Craft','Details are where trust is built. Spacing, rhythm, the weight of a line — small decisions that most people never notice, yet everyone feels.','I sweat them so the final result feels inevitable rather than assembled.'],
+['Four','IV','Play','Seriousness about the work doesn’t require seriousness in the tone. Curiosity, humour, and a little mischief often lead to the ideas worth keeping.','The best projects leave room for surprise.'],
+['Five','V','Clarity','A strong idea can be explained simply. I strip away what doesn’t serve the message until what remains is direct, honest, and easy to remember.','Clear thinking makes for clear design.'],
+['Six','VI','Motion','Movement gives a design its personality. Timing, easing, and restraint turn a static layout into something that feels alive and responsive.','Motion should guide, never distract.'],
+['Seven','VII','Care','Behind every brief is a person with something at stake. I treat each project as if it were my own, and I stay with it until it’s ready for the world.','That’s what makes it stick.']];
+const html=
+`<section class="sec"><h1>Turning bold ideas into ambitious and ridiculously cool Stuff<sup>™</sup> that actually sticks.</h1><p class="sub">Currently at DashDigital® Studio</p></section>`+
+`<section class="sec">${SV.map(g=>`<div class="grp"><div class="lab">${W(g[0])}</div>${g[1].map(l=>`<span class="ln">${W(l)}</span>`).join('')}</div>`).join('')}</section>`+
+CH.map(c=>`<section class="sec"><div class="ch"><span>Ch. ${c[0]}</span><b>${c[1]}</b><span>${c[2]}</span></div><p class="tx">${W(c[3])}</p><p class="tx">${W(c[4])}</p></section>`).join('');
+const track=$('track'); track.innerHTML=html+html;
+document.body.classList.toggle('nf',location.hash==='#404');
+
+// ---------- scroll + repel ----------
+let words=[],lines=[],L=1,pos=0,cur=0;
+function measure(){
+  track.style.transform='none';
+  words.forEach(w=>w.el.style.transform='');
+  L=Math.max(1,track.offsetHeight/2);
+  words=[...track.querySelectorAll('.w')].map(el=>{const r=el.getBoundingClientRect();return{el,x:r.left+r.width/2,y:r.top+r.height/2,hw:r.width/2,dx:0,dy:0}});
+  lines=[];let cl=null;
+  for(const w of words){
+    const par=w.el.closest('p,.ln,.lab');
+    if(!cl||cl.par!==par||Math.abs(cl.y-w.y)>6){cl={par,y:w.y,words:[],L:[],R:[],maxL:-Infinity,minR:Infinity,l:0,r:0,dirty:false};lines.push(cl)}
+    cl.words.push(w);
+    if(w.x<innerWidth/2){cl.L.push(w);cl.maxL=Math.max(cl.maxL,w.x+w.hw)}else{cl.R.push(w);cl.minR=Math.min(cl.minR,w.x-w.hw)}
+  }
+  lensEl.innerHTML='';lensTrack=track.cloneNode(true);lensTrack.removeAttribute('id');lensEl.appendChild(lensTrack);
+  lensWords=[...lensTrack.querySelectorAll('.w')];
+}
+document.fonts.ready.then(measure);
+addEventListener('wheel',e=>{pos+=e.deltaY*.9},{passive:true});
+let ty0=0;
+addEventListener('touchstart',e=>{ty0=e.touches[0].clientY},{passive:true});
+addEventListener('touchmove',e=>{const y=e.touches[0].clientY;pos+=(ty0-y)*1.5;ty0=y},{passive:true});
+addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key===' ')pos+=innerHeight*.6;if(e.key==='ArrowUp')pos-=innerHeight*.6});
+
+// ---------- audio (synthesised, no files) ----------
+let AC,master,noiseBuf,muted=false,scrollN,laserN,laserG,o1,growlG,o3,revealPlayed=false;
+function initAudio(){
+  if(AC)return;
+  try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+  master=AC.createGain();master.gain.value=muted?0:.8;master.connect(AC.destination);
+  noiseBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);
+  const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const loop=(type,f)=>{const n=AC.createBufferSource();n.buffer=noiseBuf;n.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;const g=AC.createGain();g.gain.value=0;n.connect(fl);fl.connect(g);g.connect(master);n.start();return{g,f:fl}};
+  laserN=loop('highpass',3500);
+  const lf=AC.createBiquadFilter();lf.type='lowpass';lf.frequency.value=2400;laserG=AC.createGain();laserG.gain.value=0;
+  o1=AC.createOscillator();o1.type='sawtooth';o1.frequency.value=190;
+  const o2=AC.createOscillator();o2.type='square';o2.frequency.value=383;
+  o1.connect(lf);o2.connect(lf);lf.connect(laserG);laserG.connect(master);o1.start();o2.start();
+  const gf=AC.createBiquadFilter();gf.type='lowpass';gf.frequency.value=220;growlG=AC.createGain();growlG.gain.value=0;
+  o3=AC.createOscillator();o3.type='sawtooth';o3.frequency.value=44;o3.connect(gf);gf.connect(growlG);growlG.connect(master);o3.start();
+}
+function unlock(){initAudio();if(AC&&AC.state==='suspended')AC.resume()}
+const tone=(f0,f1,dur,type='sine',vol=.2,delay=0)=>{if(!AC)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05)};
+const burst=(f0,f1,dur,vol=.2,type='bandpass',delay=0,q=1)=>{if(!AC)return;const t=AC.currentTime+delay,n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();n.buffer=noiseBuf;n.loop=true;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+dur*.25);g.gain.exponentialRampToValueAtTime(.0001,t+dur);n.connect(f);f.connect(g);g.connect(master);n.start(t,Math.random());n.stop(t+dur+.05)};
+const sfx={
+  reveal(){burst(200,5000,3,.3,'bandpass',0,2);tone(90,500,3,'sine',.07);for(let i=0;i<45;i++)burst(2000+Math.random()*4000,1500,.05,.12*Math.random()+.03,'highpass',Math.random()*3)},
+  hit(){tone(170,38,.4,'sine',.55);burst(2000,300,.14,.35);for(let i=0;i<6;i++)tone(240,150,.06,'square',.05,.25+i*.12);burst(250,3200,1.8,.16,'bandpass',.05,3)},
+  charge(){tone(260,1300,.35,'sawtooth',.07)},
+  tick(){tone(950,520,.07,'triangle',.09)}
+};
+['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,unlock,{passive:true}));
+document.querySelectorAll('.pill').forEach(b=>b.addEventListener('click',()=>sfx.tick()));
+const snd=$('snd');
+function toggleSnd(){unlock();muted=!muted;if(master)master.gain.value=muted?0:.8;snd.textContent=muted?'○':'●';if(!muted)sfx.tick()}
+snd.onclick=toggleSnd;addEventListener('keydown',e=>{if(e.key==='m'||e.key==='M')toggleSnd()});
+initAudio();
+
+// ---------- three ----------
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,.1,100);camera.position.set(0,0,10);
+const root=new THREE.Group();scene.add(root);
+const rev={uLevel:{value:-99},uBand:{value:.28},uTime:{value:0},uAmp:{value:.55}};
+const mc=new THREE.TextureLoader().load('MatCap.jpg');mc.colorSpace=THREE.SRGBColorSpace;
+const bodyMat=new THREE.MeshMatcapMaterial({matcap:mc});
+bodyMat.onBeforeCompile=s=>{
+  Object.assign(s.uniforms,rev);
+  s.vertexShader='varying vec3 vWP;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  s.fragmentShader='uniform float uLevel;uniform float uBand;varying vec3 vWP;\n'+s.fragmentShader
+   .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+ float q=vWP.y+(abs(fract(vWP.x*2.6)-.5)*2.-.5)*.1+sin(vWP.x*9.+vWP.z*4.)*.025;
+ if(q>uLevel)discard;`)
+   .replace('#include <dithering_fragment>',`float e=clamp(1.-(uLevel-q)/uBand,0.,1.);
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.1,.1,1.),e*e);
+#include <dithering_fragment>`);
+};
+const eyeMat=new THREE.MeshBasicMaterial({color:0x222222,toneMapped:false});
+const eyes=[],morphs=[];let model,box,nf=false,mouse={x:0,y:0,px:0,py:0};
+const size=2.1;
+
+new GLTFLoader().load('model.glb',g=>{
+  model=g.scene;
+  model.traverse(o=>{if(o.isMesh){
+    o.material=bodyMat;
+    if(/eye/i.test(o.name)&&!/brow/i.test(o.name))eyes.push({o,y:o.scale.y});
+    if(o.morphTargetDictionary)for(const k in o.morphTargetDictionary)if(/blink/i.test(k))morphs.push({o,i:o.morphTargetDictionary[k]});
+  }});
+  const b=new THREE.Box3().setFromObject(model),c=new THREE.Vector3();
+  model.scale.multiplyScalar(size/Math.max(...b.getSize(new THREE.Vector3()).toArray()));
+  b.setFromObject(model);b.getCenter(c);model.position.sub(c);root.add(model);
+  resize();root.updateMatrixWorld(true);box=new THREE.Box3().setFromObject(model);
+  {const zf=box.max.z/root.scale.x*.85;anchors=[-1,1].map(sx=>{const o=new THREE.Object3D();o.position.set(sx*.27,-.16,zf);root.add(o);return o})}
+  document.body.classList.add('ready');setNF();
+},undefined,()=>{$('err').style.display='block';document.body.classList.add('ready')});
+
+let revealT0=null;
+function setNF(){
+  nf=location.hash==='#404';down=false;
+  document.body.classList.toggle('nf',nf);
+  eyes.forEach(e=>e.o.material=nf?eyeMat:bodyMat);
+  if(nf){rev.uLevel.value=99;revealT0=null;bodyMat.color.copy(colA)}else{bodyMat.color.set(0xffffff);anger=0;beamK=0;if(box){revealT0=performance.now()+600;revealPlayed=false}}
+  measure();
+}
+addEventListener('hashchange',setNF);
+$('back').onclick=()=>{location.hash=''};
+
+function resize(){
+  lc.width=innerWidth;lc.height=innerHeight;
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+  root.scale.setScalar(clamp(Math.min(innerWidth/1300,innerHeight/760),.55,1.15));
+  measure();
+}
+addEventListener('resize',resize);
+addEventListener('pointermove',e=>{mouse.px=e.clientX;mouse.py=e.clientY;mouse.x=e.clientX/innerWidth*2-1;mouse.y=e.clientY/innerHeight*2-1});
+
+// ---------- double click: hit + lens ring ----------
+const lensEl=$('lens'),disp=$('disp'),turb=$('turb');
+let hit=null,lensT0=null,lx=0,ly=0,lensTrack,lensWords=[];
+const ray=new THREE.Raycaster();
+renderer.domElement.addEventListener('dblclick',e=>{
+  if(!model||nf)return;
+  ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight*2-1)),camera);
+  const h=ray.intersectObject(model,true)[0];if(!h)return;
+  hit={t0:performance.now(),side:clamp((e.clientX-innerWidth/2)/150,-1,1)};
+  sfx.hit();
+  lensTrack.style.transform=track.style.transform;
+  words.forEach((w,i)=>{lensWords[i].style.transform=w.el.style.transform});
+  lx=e.clientX;ly=e.clientY;lensT0=performance.now();
+});
+function updateLens(now){
+  if(lensT0===null)return;
+  const maxR=Math.hypot(innerWidth,innerHeight),w=190,t=(now-lensT0)/2200;
+  if(t>=1){lensT0=null;lensEl.style.visibility='hidden';disp.setAttribute('scale',0);return}
+  const R=(maxR+w)*(1-Math.pow(1-t,2)),r0=Math.max(R-w,0);
+  lensEl.style.visibility='visible';
+  lensEl.style.webkitMaskImage=lensEl.style.maskImage=`radial-gradient(circle at ${lx}px ${ly}px,transparent ${r0}px,#000 ${r0+45}px,#000 ${R}px,transparent ${R+3}px)`;
+  disp.setAttribute('scale',75*(t>.85?(1-t)/.15:1));
+  turb.setAttribute('baseFrequency',`${.012+t*.008} ${.02+t*.008}`);
+}
+
+// ---------- 404: anger + laser ----------
+let anger=0,down=false,beamK=0;
+addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#back'))return;down=true;if(nf)sfx.charge()});['pointerup','pointercancel','blur'].forEach(ev=>addEventListener(ev,()=>{down=false}));
+const beam=$('beam'),glow=$('glow'),amb=$('amb');
+
+// ---------- laser from the eyes ----------
+const lc=$('laser'),lg=lc.getContext('2d');lc.width=innerWidth;lc.height=innerHeight;
+let anchors=[];const _v=new THREE.Vector3(),_b=new THREE.Box3();
+const scr=v=>{v.project(camera);return{x:(v.x+1)/2*innerWidth,y:(1-v.y)/2*innerHeight}};
+function eyePts(){
+  if(eyes.length){
+    const cs=eyes.map(e=>_b.setFromObject(e.o).getCenter(new THREE.Vector3()));
+    const mx=cs.reduce((a,c)=>a+c.x,0)/cs.length,Ls=cs.filter(c=>c.x<mx),Rs=cs.filter(c=>c.x>=mx);
+    if(Ls.length&&Rs.length){const av=a=>a.reduce((p,c)=>p.add(c),new THREE.Vector3()).divideScalar(a.length);return[scr(av(Ls)),scr(av(Rs))]}
+  }
+  return anchors.map(a=>scr(a.getWorldPosition(_v.clone())));
+}
+function drawLaser(now){
+  lg.clearRect(0,0,lc.width,lc.height);
+  if(!nf||beamK<.02||!model)return;
+  const fl=1+.12*Math.sin(now*.05),len=Math.hypot(innerWidth,innerHeight)*1.3*beamK;
+  lg.lineCap='round';
+  const pts=eyePts(),mid={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2},a=Math.atan2(mouse.py-mid.y,mouse.px-mid.x);
+  for(const p of pts){
+    const ex=p.x+Math.cos(a)*len,ey=p.y+Math.sin(a)*len;
+    const line=(w,c,b)=>{lg.shadowColor='#f00';lg.shadowBlur=b;lg.strokeStyle=c;lg.lineWidth=w;lg.beginPath();lg.moveTo(p.x,p.y);lg.lineTo(ex,ey);lg.stroke()};
+    line(15*fl,'rgba(255,20,20,.85)',30);line(7*fl,'#ff9a9a',10);line(2.5,'#fff',0);
+    lg.shadowBlur=0;const g=lg.createRadialGradient(p.x,p.y,0,p.x,p.y,34*fl);
+    g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.4,'rgba(255,70,50,.55)');g.addColorStop(1,'rgba(255,0,0,0)');
+    lg.fillStyle=g;lg.beginPath();lg.arc(p.x,p.y,34*fl,0,7);lg.fill();
+  }
+}
+function audioFrame(now){
+  if(!AC)return;const t=AC.currentTime,v=Math.abs(pos-cur);
+  laserG.gain.setTargetAtTime(nf?beamK*.09:0,t,.03);laserN.g.gain.setTargetAtTime(nf?beamK*.07:0,t,.03);
+  o1.frequency.value=190+Math.sin(now*.03)*14;
+  growlG.gain.setTargetAtTime(nf?anger*.14:0,t,.1);o3.frequency.setTargetAtTime(44+anger*14,t,.1);
+}
+
+// ---------- blink ----------
+let nextBlink=3000;
+function blink(now){
+  if(now<nextBlink)return;
+  const k=(now-nextBlink)/160,v=k<1?Math.sin(k*Math.PI):0;
+  eyes.forEach(e=>e.o.scale.y=e.y*(1-.92*v));
+  morphs.forEach(m=>m.o.morphTargetInfluences[m.i]=v);
+  if(k>=1)nextBlink=now+2200+Math.random()*3000;
+}
+
+// ---------- loop ----------
+const bx=new THREE.Vector3(),colA=new THREE.Color(.7,.7,.78),colB=new THREE.Color(0xff3030),eA=new THREE.Color(0x2a2a2a),eB=new THREE.Color(0xff2a10);
+const base={x:0,y:0};
+renderer.setAnimationLoop(now=>{
+  const H=innerHeight,s=root.scale.x;
+  // head follow (fast, wide)
+  const fk=.18,ak=1;base.y+=(mouse.x*.7*ak-base.y)*fk;base.x+=(mouse.y*.4*ak-base.x)*fk;
+  let rx=0,ry=0,z=0,rz=0;
+  if(hit){
+    const t=(now-hit.t0)/1000;
+    if(t<.15){const k=1-Math.pow(1-t/.15,3);rx=-.55*k;z=-.7*k;rz=hit.side*.4*k}
+    else if(t<.65){const k=1-ease((t-.15)/.5);rx=-.55*k;z=-.7*k;rz=hit.side*.4*k}
+    else if(t<1.85){const k=(t-.65)/1.2;ry=Math.sin(k*Math.PI*6)*.5*(1-k)}
+    else hit=null;
+  }
+  if(nf){
+    const d=Math.hypot(mouse.px-innerWidth/2,mouse.py-H/2),near=clamp(1-d/(.4*H),0,1);
+    const tgt=down?1:near;anger+=(tgt-anger)*(tgt>anger?.15:.02);
+    ry+=Math.sin(now*.011)*.035*anger+(down?Math.sin(now*.09)*.01:0);rx+=Math.sin(now*.008+1)*.015*anger;
+    bodyMat.color.lerpColors(colA,colB,anger);
+    eyeMat.color.lerpColors(eA,eB,anger).multiplyScalar(1+anger*.8);
+    glow.style.opacity=anger*(.75+.25*Math.sin(now*.01));amb.style.opacity=1-anger*.85;
+    beamK+=((down?1:0)-beamK)*.25;
+  }else{
+    beam.style.display='none';glow.style.opacity=0;beamK=0;anger=0;
+    cur+=(pos-cur)*.1;
+    const m=((cur%L)+L)%L;
+    track.style.transform=`translateY(${-m}px)`;
+    const cx=innerWidth/2,cy=H/2,Rr=.25*s*H+28;
+    for(const ln of lines){
+      const sy=ln.y-m,dy=sy-cy;let tl=0,tr=0;
+      if(sy<-100||sy>H+100){
+        if(ln.dirty){ln.l=ln.r=0;ln.dirty=false;ln.words.forEach(w=>w.el.style.transform='')}
+        continue;
+      }
+      if(Math.abs(dy)<Rr){const hw=Math.sqrt(Rr*Rr-dy*dy);tl=Math.max(0,ln.maxL-(cx-hw));tr=Math.max(0,(cx+hw)-ln.minR)}
+      ln.l+=(tl-ln.l)*.16;ln.r+=(tr-ln.r)*.16;
+      if(ln.l+ln.r>.1){
+        ln.L.forEach(w=>w.el.style.transform=`translateX(${-ln.l}px)`);
+        ln.R.forEach(w=>w.el.style.transform=`translateX(${ln.r}px)`);
+        ln.dirty=true;
+      }else if(ln.dirty){ln.words.forEach(w=>w.el.style.transform='');ln.dirty=false}
+    }
+  }
+  root.rotation.set(base.x+rx,base.y+ry,rz);
+  root.position.set(0,Math.sin(now/900)*.04,z);
+  if(revealT0!==null&&box){
+    if(!revealPlayed&&now>=revealT0){revealPlayed=true;sfx.reveal()}
+    const t=clamp((now-revealT0)/2600,0,1),lo=box.min.y-.25,hi=box.max.y+.5;
+    rev.uLevel.value=now<revealT0?-99:(t>=1?99:lo+(hi-lo)*ease(t));
+  }
+  rev.uTime.value=now/1000;blink(now);updateLens(now);drawLaser(now);audioFrame(now);
+  renderer.render(scene,camera);
+});
+</script>
+</body>
+</html>
