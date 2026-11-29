@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}
-html,body{height:100%;overflow:hidden;background:#fff;color:#0a0a0a;font-family:Inter,system-ui,sans-serif}
+html,body{height:100%;overflow:hidden;touch-action:none;background:#fff;color:#0a0a0a;font-family:Inter,system-ui,sans-serif}
 nav{position:fixed;top:12px;left:0;right:0;z-index:10;display:flex;justify-content:center;align-items:center;gap:6px;pointer-events:none}
 nav>*{pointer-events:auto}
 .logo{font-weight:600;font-size:18px;margin-right:12px;letter-spacing:-.02em}
@@ -34,10 +34,12 @@ h1 sup{font:500 .22em Inter,sans-serif;vertical-align:.9em;margin:0 .3em 0 .15em
 canvas{position:fixed;inset:0;z-index:3;width:100%;height:100%;display:block}
 .fade{opacity:0;transition:opacity 1s}
 body.ready .fade{opacity:1}
-.glow{position:fixed;inset:0;z-index:2;opacity:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(255,10,10,.6),transparent 55%)}
+.glow{position:fixed;inset:0;z-index:2;opacity:0;pointer-events:none;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,10,10,.55),transparent 40%)}
 .beam{position:fixed;z-index:4;height:70px;width:3200px;display:none;transform-origin:0 50%;pointer-events:none;filter:blur(3px);
  background:linear-gradient(transparent 0,#c00 18%,#fff 30%,#c00 42%,transparent 50%,#c00 58%,#fff 70%,#c00 82%,transparent 100%)}
 #laser{z-index:4;pointer-events:none}
+.hint{position:fixed;bottom:5%;left:0;right:0;text-align:center;z-index:9;font:500 14px Inter,sans-serif;letter-spacing:.02em;opacity:0;transition:opacity .6s;pointer-events:none}
+body.nf .hint{display:none}
 .amb{position:fixed;inset:0;z-index:2;display:none;pointer-events:none;background:radial-gradient(circle at 50% 48%,rgba(255,255,255,.22),rgba(120,130,175,.08) 32%,transparent 58%)}
 body.nf .amb{display:block}
 .nfp{display:none}
@@ -57,6 +59,7 @@ body.nf .nfp{display:block}
 <div class="lens" id="lens"></div>
 <div class="amb" id="amb"></div><div class="glow" id="glow"></div><canvas id="laser"></canvas><div class="beam" id="beam"></div>
 <div class="nfp"><div class="n4">404</div><p class="nft">You’re not supposed to be here…</p><a class="back" id="back">Go Back</a></div>
+<div class="hint" id="hint">Click or tap to enter · sound on</div>
 <div id="err">Couldn’t load model.glb — serve this folder with a local server.</div>
 <svg width="0" height="0" style="position:absolute"><filter id="warp" x="0" y="0" width="100%" height="100%">
 <feTurbulence id="turb" type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="2" seed="4" result="n"/>
@@ -136,7 +139,9 @@ function initAudio(){
   const gf=AC.createBiquadFilter();gf.type='lowpass';gf.frequency.value=220;growlG=AC.createGain();growlG.gain.value=0;
   o3=AC.createOscillator();o3.type='sawtooth';o3.frequency.value=44;o3.connect(gf);gf.connect(growlG);growlG.connect(master);o3.start();
 }
-function unlock(){initAudio();if(AC&&AC.state==='suspended')AC.resume()}
+let gate=false;
+function go(){if(!gate)return;gate=false;$('hint').style.opacity=0;revealT0=performance.now()+400;revealPlayed=false}
+function unlock(){initAudio();if(!AC){go();return}Promise.resolve(AC.resume()).then(()=>{if(AC.state==='running')go()})}
 const tone=(f0,f1,dur,type='sine',vol=.2,delay=0)=>{if(!AC)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05)};
 const burst=(f0,f1,dur,vol=.2,type='bandpass',delay=0,q=1)=>{if(!AC)return;const t=AC.currentTime+delay,n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();n.buffer=noiseBuf;n.loop=true;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+dur*.25);g.gain.exponentialRampToValueAtTime(.0001,t+dur);n.connect(f);f.connect(g);g.connect(master);n.start(t,Math.random());n.stop(t+dur+.05)};
 const sfx={
@@ -145,7 +150,7 @@ const sfx={
   charge(){tone(260,1300,.35,'sawtooth',.07)},
   tick(){tone(950,520,.07,'triangle',.09)}
 };
-['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,unlock,{passive:true}));
+['pointerdown','keydown','touchstart','touchend','click'].forEach(ev=>addEventListener(ev,unlock,{passive:true}));
 document.querySelectorAll('.pill').forEach(b=>b.addEventListener('click',()=>sfx.tick()));
 const snd=$('snd');
 function toggleSnd(){unlock();muted=!muted;if(master)master.gain.value=muted?0:.8;snd.textContent=muted?'○':'●';if(!muted)sfx.tick()}
@@ -160,18 +165,23 @@ document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,.1,100);camera.position.set(0,0,10);
 const root=new THREE.Group();scene.add(root);
-const rev={uLevel:{value:-99},uBand:{value:.28},uTime:{value:0},uAmp:{value:.55}};
+const rev={uLevel:{value:-99},uBand:{value:.28},uTime:{value:0},uAmp:{value:.55},uMouse:{value:new THREE.Vector2()},uRad:{value:150},uSpot:{value:0}};
 const mc=new THREE.TextureLoader().load('MatCap.jpg');mc.colorSpace=THREE.SRGBColorSpace;
 const bodyMat=new THREE.MeshMatcapMaterial({matcap:mc});
 bodyMat.onBeforeCompile=s=>{
   Object.assign(s.uniforms,rev);
   s.vertexShader='varying vec3 vWP;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
-  s.fragmentShader='uniform float uLevel;uniform float uBand;varying vec3 vWP;\n'+s.fragmentShader
+  s.fragmentShader='uniform float uLevel;uniform float uBand;uniform vec2 uMouse;uniform float uRad;uniform float uSpot;varying vec3 vWP;\n'+s.fragmentShader
    .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
  float q=vWP.y+(abs(fract(vWP.x*2.6)-.5)*2.-.5)*.1+sin(vWP.x*9.+vWP.z*4.)*.025;
  if(q>uLevel)discard;`)
    .replace('#include <dithering_fragment>',`float e=clamp(1.-(uLevel-q)/uBand,0.,1.);
  gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.1,.1,1.),e*e);
+ float dm=distance(gl_FragCoord.xy,uMouse);
+ float sp=1.-smoothstep(uRad*.3,uRad,dm);
+ float ring=1.-smoothstep(0.,uRad*.12,abs(dm-uRad*.82));
+ vec3 rc=vec3(gl_FragColor.r*1.1+.28,gl_FragColor.g*.1,gl_FragColor.b*.08);
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,rc,clamp(sp*uSpot,0.,1.))+vec3(1.,.08,.05)*ring*clamp(uSpot,0.,1.5)*.9;
 #include <dithering_fragment>`);
 };
 const eyeMat=new THREE.MeshBasicMaterial({color:0x222222,toneMapped:false});
@@ -198,7 +208,7 @@ function setNF(){
   nf=location.hash==='#404';down=false;
   document.body.classList.toggle('nf',nf);
   eyes.forEach(e=>e.o.material=nf?eyeMat:bodyMat);
-  if(nf){rev.uLevel.value=99;revealT0=null;bodyMat.color.copy(colA)}else{bodyMat.color.set(0xffffff);anger=0;beamK=0;if(box){revealT0=performance.now()+600;revealPlayed=false}}
+  if(nf){rev.uLevel.value=99;revealT0=null;bodyMat.color.copy(colA)}else{bodyMat.color.set(0xffffff);anger=0;beamK=0;if(box){rev.uLevel.value=-99;revealT0=null;revealPlayed=false;gate=true;$('hint').style.opacity=1;if(AC&&AC.state==='running')go()}}
   measure();
 }
 addEventListener('hashchange',setNF);
@@ -212,7 +222,8 @@ function resize(){
   measure();
 }
 addEventListener('resize',resize);
-addEventListener('pointermove',e=>{mouse.px=e.clientX;mouse.py=e.clientY;mouse.x=e.clientX/innerWidth*2-1;mouse.y=e.clientY/innerHeight*2-1});
+const setM=e=>{mouse.px=e.clientX;mouse.py=e.clientY;mouse.x=e.clientX/innerWidth*2-1;mouse.y=e.clientY/innerHeight*2-1};
+addEventListener('pointermove',setM);addEventListener('pointerdown',setM);addEventListener('touchmove',e=>{const t=e.touches[0];if(t)setM({clientX:t.clientX,clientY:t.clientY})},{passive:true});
 
 // ---------- double click: hit + lens ring ----------
 const lensEl=$('lens'),disp=$('disp'),turb=$('turb');
@@ -240,7 +251,7 @@ function updateLens(now){
 }
 
 // ---------- 404: anger + laser ----------
-let anger=0,down=false,beamK=0;
+let anger=0,down=false,beamK=0,hov=0;
 addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#back'))return;down=true;if(nf)sfx.charge()});['pointerup','pointercancel','blur'].forEach(ev=>addEventListener(ev,()=>{down=false}));
 const beam=$('beam'),glow=$('glow'),amb=$('amb');
 
@@ -306,13 +317,19 @@ renderer.setAnimationLoop(now=>{
   if(nf){
     const d=Math.hypot(mouse.px-innerWidth/2,mouse.py-H/2),near=clamp(1-d/(.4*H),0,1);
     const tgt=down?1:near;anger+=(tgt-anger)*(tgt>anger?.15:.02);
-    ry+=Math.sin(now*.011)*.035*anger+(down?Math.sin(now*.09)*.01:0);rx+=Math.sin(now*.008+1)*.015*anger;
-    bodyMat.color.lerpColors(colA,colB,anger);
-    eyeMat.color.lerpColors(eA,eB,anger).multiplyScalar(1+anger*.8);
-    glow.style.opacity=anger*(.75+.25*Math.sin(now*.01));amb.style.opacity=1-anger*.85;
+    const onM=d<.2*s*H;hov+=((onM||down?1:0)-hov)*.15;
+    ry+=Math.sin(now*.011)*.035*anger+Math.sin(now*.13)*.012*hov+(down?Math.sin(now*.09)*.01:0);
+    rx+=Math.sin(now*.008+1)*.015*anger+Math.cos(now*.16)*.009*hov;
+    bodyMat.color.copy(colA);
+    eyeMat.color.lerpColors(eA,eB,anger).multiplyScalar(1+anger*.8+hov*1.3);
+    const pulse=.8+.2*Math.sin(now*.01),pr=renderer.getPixelRatio();
+    rev.uSpot.value=anger*(1+hov*.7)*pulse;rev.uRad.value=(.13+.04*hov)*Math.min(innerWidth,H)*pr;
+    rev.uMouse.value.set(mouse.px*pr,(H-mouse.py)*pr);
+    glow.style.setProperty('--mx',mouse.px+'px');glow.style.setProperty('--my',mouse.py+'px');
+    glow.style.opacity=anger*(.55+.35*hov)*pulse;amb.style.opacity=1-anger*.85;
     beamK+=((down?1:0)-beamK)*.25;
   }else{
-    beam.style.display='none';glow.style.opacity=0;beamK=0;anger=0;
+    beam.style.display='none';glow.style.opacity=0;beamK=0;anger=0;hov=0;rev.uSpot.value=0;
     cur+=(pos-cur)*.1;
     const m=((cur%L)+L)%L;
     track.style.transform=`translateY(${-m}px)`;
