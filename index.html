@@ -30,7 +30,9 @@ h1 sup{font:500 .22em Inter,sans-serif;vertical-align:.9em;margin:0 .3em 0 .15em
 .ch b{font:400 clamp(56px,9vw,120px)/1 Newsreader,Georgia,serif}
 .tx{font:400 clamp(17px,2.2vw,26px)/1.5 Newsreader,Georgia,serif;max-width:min(560px,86vw);margin:0 auto 5vh}
 .w{display:inline-block}
-.lens{position:fixed;inset:0;z-index:2;background:#fff;visibility:hidden;overflow:hidden;pointer-events:none;filter:url(#warp);color:#15154a;-webkit-text-stroke:.8px #2424ff}
+.lens{position:fixed;inset:0;z-index:2;background:#fff;visibility:hidden;overflow:hidden;pointer-events:none;filter:url(#warp);color:#12125a;-webkit-text-stroke:.7px #2424ff}
+.lw{position:absolute;inset:0}
+.rl{position:fixed;inset:0;z-index:2;pointer-events:none;visibility:hidden}
 canvas{position:fixed;inset:0;z-index:3;width:100%;height:100%;display:block}
 .fade{opacity:0;transition:opacity 1s}
 body.ready .fade{opacity:1}
@@ -38,6 +40,8 @@ body.ready .fade{opacity:1}
 .beam{position:fixed;z-index:4;height:70px;width:3200px;display:none;transform-origin:0 50%;pointer-events:none;filter:blur(3px);
  background:linear-gradient(transparent 0,#c00 18%,#fff 30%,#c00 42%,transparent 50%,#c00 58%,#fff 70%,#c00 82%,transparent 100%)}
 #laser{z-index:4;pointer-events:none}
+.cur{display:none!important;position:fixed;left:0;top:0;width:18px;height:18px;border:1.5px solid #2323ff;border-radius:50%;z-index:12;pointer-events:none;opacity:0;box-shadow:0 0 12px rgba(40,40,255,.6)}
+body.nf .cur{display:none}
 .hint{position:fixed;bottom:5%;left:0;right:0;text-align:center;z-index:9;font:500 14px Inter,sans-serif;letter-spacing:.02em;opacity:0;transition:opacity .6s;pointer-events:none}
 body.nf .hint{display:none}
 .amb{position:fixed;inset:0;z-index:2;display:none;pointer-events:none;background:radial-gradient(circle at 50% 48%,rgba(255,255,255,.22),rgba(120,130,175,.08) 32%,transparent 58%)}
@@ -56,7 +60,7 @@ body.nf .nfp{display:block}
 <nav class="fade"><span class="logo">GN.D</span><button class="pill on">&nbsp;<sup>1</sup></button><button class="pill">&nbsp;<sup>2</sup></button><button class="pill about">About<sup>3</sup></button></nav>
 <button class="dot fade" id="snd" title="Sound on/off (M)">●</button>
 <div class="stage fade"><div class="track" id="track"></div></div>
-<div class="lens" id="lens"></div>
+<div class="cur" id="cursor"></div><div class="lens" id="lens"></div><div class="rl" id="rl"></div>
 <div class="amb" id="amb"></div><div class="glow" id="glow"></div><canvas id="laser"></canvas><div class="beam" id="beam"></div>
 <div class="nfp"><div class="n4">404</div><p class="nft">You’re not supposed to be here…</p><a class="back" id="back">Go Back</a></div>
 <div class="hint" id="hint">Click or tap to enter · sound on</div>
@@ -112,7 +116,7 @@ function measure(){
     cl.words.push(w);
     if(w.x<innerWidth/2){cl.L.push(w);cl.maxL=Math.max(cl.maxL,w.x+w.hw)}else{cl.R.push(w);cl.minR=Math.min(cl.minR,w.x-w.hw)}
   }
-  lensEl.innerHTML='';lensTrack=track.cloneNode(true);lensTrack.removeAttribute('id');lensEl.appendChild(lensTrack);
+  lensEl.innerHTML='';lensWrap=document.createElement('div');lensWrap.className='lw';lensTrack=track.cloneNode(true);lensTrack.removeAttribute('id');lensWrap.appendChild(lensTrack);lensEl.appendChild(lensWrap);
   lensWords=[...lensTrack.querySelectorAll('.w')];
 }
 document.fonts.ready.then(measure);
@@ -165,13 +169,13 @@ document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,.1,100);camera.position.set(0,0,10);
 const root=new THREE.Group();scene.add(root);
-const rev={uLevel:{value:-99},uBand:{value:.28},uTime:{value:0},uAmp:{value:.55},uMouse:{value:new THREE.Vector2()},uRad:{value:150},uSpot:{value:0}};
+const rev={uLevel:{value:-99},uBand:{value:.28},uTime:{value:0},uAmp:{value:.55},uMouse:{value:new THREE.Vector2()},uRad:{value:150},uSpot:{value:0},uMul:{value:new THREE.Vector3(1.1,.1,.08)},uAdd:{value:new THREE.Vector3(.28,0,0)},uRC:{value:new THREE.Vector3(1,.08,.05)}};
 const mc=new THREE.TextureLoader().load('MatCap.jpg');mc.colorSpace=THREE.SRGBColorSpace;
 const bodyMat=new THREE.MeshMatcapMaterial({matcap:mc});
 bodyMat.onBeforeCompile=s=>{
   Object.assign(s.uniforms,rev);
   s.vertexShader='varying vec3 vWP;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
-  s.fragmentShader='uniform float uLevel;uniform float uBand;uniform vec2 uMouse;uniform float uRad;uniform float uSpot;varying vec3 vWP;\n'+s.fragmentShader
+  s.fragmentShader='uniform float uLevel;uniform float uBand;uniform vec2 uMouse;uniform float uRad;uniform float uSpot;uniform vec3 uMul;uniform vec3 uAdd;uniform vec3 uRC;varying vec3 vWP;\n'+s.fragmentShader
    .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
  float q=vWP.y+(abs(fract(vWP.x*2.6)-.5)*2.-.5)*.1+sin(vWP.x*9.+vWP.z*4.)*.025;
  if(q>uLevel)discard;`)
@@ -180,8 +184,8 @@ bodyMat.onBeforeCompile=s=>{
  float dm=distance(gl_FragCoord.xy,uMouse);
  float sp=1.-smoothstep(uRad*.3,uRad,dm);
  float ring=1.-smoothstep(0.,uRad*.12,abs(dm-uRad*.82));
- vec3 rc=vec3(gl_FragColor.r*1.1+.28,gl_FragColor.g*.1,gl_FragColor.b*.08);
- gl_FragColor.rgb=mix(gl_FragColor.rgb,rc,clamp(sp*uSpot,0.,1.))+vec3(1.,.08,.05)*ring*clamp(uSpot,0.,1.5)*.9;
+ vec3 rc=gl_FragColor.rgb*uMul+uAdd;
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,rc,clamp(sp*uSpot,0.,1.))+uRC*ring*clamp(uSpot,0.,1.5)*.9;
 #include <dithering_fragment>`);
 };
 const eyeMat=new THREE.MeshBasicMaterial({color:0x222222,toneMapped:false});
@@ -226,8 +230,8 @@ const setM=e=>{mouse.px=e.clientX;mouse.py=e.clientY;mouse.x=e.clientX/innerWidt
 addEventListener('pointermove',setM);addEventListener('pointerdown',setM);addEventListener('touchmove',e=>{const t=e.touches[0];if(t)setM({clientX:t.clientX,clientY:t.clientY})},{passive:true});
 
 // ---------- double click: hit + lens ring ----------
-const lensEl=$('lens'),disp=$('disp'),turb=$('turb');
-let hit=null,lensT0=null,lx=0,ly=0,lensTrack,lensWords=[];
+const lensEl=$('lens'),rl=$('rl'),curEl=$('cursor'),disp=$('disp'),turb=$('turb');let curX=0,curY=0;
+let hit=null,lensT0=null,lx=0,ly=0,lensTrack,lensWrap,lensWords=[];
 const ray=new THREE.Raycaster();
 renderer.domElement.addEventListener('dblclick',e=>{
   if(!model||nf)return;
@@ -235,19 +239,24 @@ renderer.domElement.addEventListener('dblclick',e=>{
   const h=ray.intersectObject(model,true)[0];if(!h)return;
   hit={t0:performance.now(),side:clamp((e.clientX-innerWidth/2)/150,-1,1)};
   sfx.hit();
-  lensTrack.style.transform=track.style.transform;
-  words.forEach((w,i)=>{lensWords[i].style.transform=w.el.style.transform});
+  syncLens();
   lx=e.clientX;ly=e.clientY;lensT0=performance.now();
 });
+function syncLens(){
+  lensTrack.style.transform=track.style.transform;
+  for(let i=0;i<words.length;i++){const tt=words[i].el.style.transform,lw=lensWords[i];if(lw&&lw._t!==tt){lw.style.transform=tt;lw._t=tt}}
+}
 function updateLens(now){
   if(lensT0===null)return;
-  const maxR=Math.hypot(innerWidth,innerHeight),w=190,t=(now-lensT0)/2200;
+  const maxR=Math.hypot(innerWidth,innerHeight),w=130,t=(now-lensT0)/2200;
   if(t>=1){lensT0=null;lensEl.style.visibility='hidden';disp.setAttribute('scale',0);return}
-  const R=(maxR+w)*(1-Math.pow(1-t,2)),r0=Math.max(R-w,0);
+  syncLens();
+  const fa=t>.8?(1-t)/.2:1,R=(maxR+w)*(1-Math.pow(1-t,2)),r0=Math.max(R-w,0);
   lensEl.style.visibility='visible';
-  lensEl.style.webkitMaskImage=lensEl.style.maskImage=`radial-gradient(circle at ${lx}px ${ly}px,transparent ${r0}px,#000 ${r0+45}px,#000 ${R}px,transparent ${R+3}px)`;
-  disp.setAttribute('scale',75*(t>.85?(1-t)/.15:1));
-  turb.setAttribute('baseFrequency',`${.012+t*.008} ${.02+t*.008}`);
+  lensWrap.style.transformOrigin=`${lx}px ${ly}px`;lensWrap.style.transform=`scale(${1+.1*fa})`;
+  lensEl.style.webkitMaskImage=lensEl.style.maskImage=`radial-gradient(circle at ${lx}px ${ly}px,transparent ${r0}px,#000 ${r0+60}px,#000 ${R}px,transparent ${R+3}px)`;
+  disp.setAttribute('scale',(70+60*Math.sin(t*Math.PI))*fa);
+  turb.setAttribute('baseFrequency',`${.008+t*.006} ${.014+t*.006}`);
 }
 
 // ---------- 404: anger + laser ----------
@@ -325,11 +334,20 @@ renderer.setAnimationLoop(now=>{
     const pulse=.8+.2*Math.sin(now*.01),pr=renderer.getPixelRatio();
     rev.uSpot.value=anger*(1+hov*.7)*pulse;rev.uRad.value=(.13+.04*hov)*Math.min(innerWidth,H)*pr;
     rev.uMouse.value.set(mouse.px*pr,(H-mouse.py)*pr);
+    rev.uMul.value.set(1.1,.1,.08);rev.uAdd.value.set(.28,0,0);rev.uRC.value.set(1,.08,.05);curEl.style.opacity=0;renderer.domElement.style.cursor='';
     glow.style.setProperty('--mx',mouse.px+'px');glow.style.setProperty('--my',mouse.py+'px');
     glow.style.opacity=anger*(.55+.35*hov)*pulse;amb.style.opacity=1-anger*.85;
     beamK+=((down?1:0)-beamK)*.25;
   }else{
-    beam.style.display='none';glow.style.opacity=0;beamK=0;anger=0;hov=0;rev.uSpot.value=0;
+    beam.style.display='none';glow.style.opacity=0;beamK=0;anger=0;
+    const dm0=Math.hypot(mouse.px-innerWidth/2,mouse.py-H/2),onM0=dm0<.19*s*H&&mouse.px>0,pr=renderer.getPixelRatio();
+    hov+=((onM0?1:0)-hov)*.2;
+    rev.uMul.value.set(.4,.45,1);rev.uAdd.value.set(0,0,.3);rev.uRC.value.set(0,0,0);
+    rev.uSpot.value=hov*.9;rev.uRad.value=.07*Math.min(innerWidth,H)*pr;
+    rev.uMouse.value.set(mouse.px*pr,(H-mouse.py)*pr);
+    curX+=(mouse.px-curX)*.4;curY+=(mouse.py-curY)*.4;
+    curEl.style.transform=`translate(${curX}px,${curY}px) translate(-50%,-50%) scale(${.5+.5*hov})`;curEl.style.opacity=hov;
+    renderer.domElement.style.cursor='';
     cur+=(pos-cur)*.1;
     const m=((cur%L)+L)%L;
     track.style.transform=`translateY(${-m}px)`;
